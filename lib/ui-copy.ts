@@ -96,6 +96,25 @@ export const COPY = {
       anyPrice: 'Любая цена',
       wholeGroup: 'За всю группу',
     },
+    savedSearch: {
+      kicker: 'ПЕРСОНАЛЬНЫЙ ПОИСК',
+      title: 'Сохранённые поиски',
+      lead: 'Qoldan следит только за настоящими объявлениями и покажет новые совпадения здесь и в уведомлениях.',
+      emptyTitle: 'Поисков пока нет',
+      emptyText: 'Выберите запрос, регион или фильтр в каталоге и нажмите «Сохранить поиск».',
+      query: (value: string) => `Запрос: ${value}`,
+      newMatches: (count: number) => count === 1 ? '1 новое' : `${count} новых`,
+      totalMatches: (count: number) => `Сейчас найдено: ${count}`,
+      show: 'Показать',
+      delete: (name: string) => `Удалить поиск ${name}`,
+      open: 'Открыть сохранённые поиски',
+      missingCriteria: 'Сначала задайте запрос, регион или фильтр',
+      saved: 'Поиск сохранён — новые объявления появятся в уведомлениях',
+      saveFailed: 'Не удалось сохранить поиск',
+      viewFailed: 'Не удалось отметить поиск просмотренным',
+      deleted: 'Сохранённый поиск удалён',
+      deleteFailed: 'Не удалось удалить поиск',
+    },
     profileData: {
       title: 'Мои данные', text: 'Скачайте всё, что Qoldan хранит о вас, или удалите аккаунт вместе с объявлениями, заявками, откликами и сообщениями.',
       download: 'Скачать мои данные', delete: 'Удалить аккаунт', deleting: 'Удаляем…', myAuctions: 'Мои торги',
@@ -192,6 +211,25 @@ export const COPY = {
       largeGroup: '11 және одан көп',
       anyPrice: 'Кез келген баға',
       wholeGroup: 'Бүкіл топ үшін',
+    },
+    savedSearch: {
+      kicker: 'ЖЕКЕ ІЗДЕУ',
+      title: 'Сақталған іздеулер',
+      lead: 'Qoldan тек нақты хабарландыруларды қадағалап, жаңа нәтижелерді осы жерде және хабарландыруларда көрсетеді.',
+      emptyTitle: 'Әзірге сақталған іздеу жоқ',
+      emptyText: 'Каталогта сұрау, өңір немесе сүзгі таңдап, «Іздеуді сақтау» түймесін басыңыз.',
+      query: (value: string) => `Сұрау: ${value}`,
+      newMatches: (count: number) => `${count} жаңа нәтиже`,
+      totalMatches: (count: number) => `Қазір табылғаны: ${count}`,
+      show: 'Көрсету',
+      delete: (name: string) => `«${name}» іздеуін жою`,
+      open: 'Сақталған іздеулерді ашу',
+      missingCriteria: 'Алдымен сұрау, өңір немесе сүзгі таңдаңыз',
+      saved: 'Іздеу сақталды. Жаңа хабарландырулар туралы ескерту аласыз',
+      saveFailed: 'Іздеуді сақтау мүмкін болмады',
+      viewFailed: 'Іздеуді қаралған деп белгілеу мүмкін болмады',
+      deleted: 'Сақталған іздеу жойылды',
+      deleteFailed: 'Іздеуді жою мүмкін болмады',
     },
     profileData: {
       title: 'Менің деректерім', text: 'Qoldan сіз туралы сақтайтынның бәрін жүктеп алыңыз немесе аккаунтты хабарландырулармен, өтінімдермен, жауаптармен және хабарламалармен бірге жойыңыз.',
@@ -290,6 +328,25 @@ export const COPY = {
       anyPrice: 'Any price',
       wholeGroup: 'Entire group',
     },
+    savedSearch: {
+      kicker: 'PERSONAL SEARCH',
+      title: 'Saved searches',
+      lead: 'Qoldan tracks real listings and shows new matches here and in your notifications.',
+      emptyTitle: 'No saved searches yet',
+      emptyText: 'Enter a query, choose a region or set a filter in the catalogue, then select “Save search”.',
+      query: (value: string) => `Query: ${value}`,
+      newMatches: (count: number) => `${count} new ${count === 1 ? 'match' : 'matches'}`,
+      totalMatches: (count: number) => `Matches now: ${count}`,
+      show: 'Show results',
+      delete: (name: string) => `Delete search ${name}`,
+      open: 'Open saved searches',
+      missingCriteria: 'Enter a query, choose a region or set a filter first',
+      saved: 'Search saved. New matches will appear in your notifications',
+      saveFailed: 'Could not save the search',
+      viewFailed: 'Could not mark the search as viewed',
+      deleted: 'Saved search deleted',
+      deleteFailed: 'Could not delete the search',
+    },
     profileData: {
       title: 'My data', text: 'Download everything Qoldan stores about you, or delete your account with your listings, requests, responses and messages.',
       download: 'Download my data', delete: 'Delete account', deleting: 'Deleting…', myAuctions: 'My auctions',
@@ -320,6 +377,72 @@ export const COPY = {
 
 export type UiCopy = (typeof COPY)['ru'];
 export const copyFor = (lang: Lang | undefined): UiCopy => COPY[lang ?? 'ru'] as UiCopy;
+
+type SavedSearchFilters = {
+  query: string;
+  offerType: string;
+  category: string;
+  region: string;
+  deliveryOnly: boolean;
+  companyOnly: boolean;
+  livestockType: string;
+  livestockPriceMode: 'all' | 'per_head' | 'whole_group';
+  livestockQuantityGroup: 'all' | 'single' | 'small_group' | 'large_group';
+};
+
+type SavedSearchLabels = {
+  offerType: string;
+  category: string;
+  region: string;
+  livestockType: string;
+  perHead: string;
+};
+
+const searchFilterLabels = (
+  search: SavedSearchFilters,
+  lang?: Lang,
+  labels?: SavedSearchLabels,
+) => {
+  const t = copyFor(lang).catalogFilters;
+  const price = { all: '', per_head: labels?.perHead ?? 'За одну голову', whole_group: t.wholeGroup };
+  const quantity = { all: '', single: t.oneAnimal, small_group: t.smallGroup, large_group: t.largeGroup };
+  return [
+    search.offerType !== 'Все' ? labels?.offerType ?? search.offerType : '',
+    search.category !== 'Все категории' ? labels?.category ?? search.category : '',
+    search.region !== 'Весь Казахстан' ? labels?.region ?? search.region : '',
+    search.deliveryOnly ? t.deliveryOnly : '',
+    search.companyOnly ? (lang ? t.companyOnly : 'Компании') : '',
+    search.livestockType !== 'Все виды' ? labels?.livestockType ?? search.livestockType : '',
+    price[search.livestockPriceMode],
+    quantity[search.livestockQuantityGroup],
+  ];
+};
+
+const joinSearchText = (parts: string[]) => parts.filter(Boolean).join(' · ');
+const searchTitle = (query: string, filters: string[]) =>
+  joinSearchText([query.trim() ? `«${query.trim()}»` : '', ...filters]).slice(0, 120).trim();
+
+export function savedSearchName(search: SavedSearchFilters) {
+  return searchTitle(search.query, searchFilterLabels(search));
+}
+
+export function savedSearchDisplay(
+  lang: Lang,
+  search: SavedSearchFilters & { name: string },
+  labels: SavedSearchLabels,
+) {
+  const t = copyFor(lang).savedSearch;
+  const filters = searchFilterLabels(search, lang, labels);
+  // Older searches store a Russian title generated from the filters. Preserve explicitly supplied names.
+  const title = lang !== 'ru' && search.name === savedSearchName(search)
+    ? searchTitle(search.query, filters)
+    : search.name;
+  return {
+    title,
+    summary: joinSearchText([search.query ? t.query(search.query) : '', ...filters]),
+  };
+}
+
 /** Translates a stored Russian enum value (rate, unit, condition) for display. */
 export const valueLabel = (lang: Lang | undefined, value: string) => {
   const values: Record<string, string> = copyFor(lang).attrs.values;
