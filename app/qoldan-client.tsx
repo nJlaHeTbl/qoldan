@@ -3138,6 +3138,7 @@ export default function QoldanClient({
       ? calculateDistanceKm(userCoords, resolveCoordinates(listing))
       : null;
   const homeCopy = copyFor(appLang).shell;
+  const catalogFilters = copyFor(appLang).catalogFilters;
   const listingDistanceLabel = (listing: Listing) => {
     const distance = distanceFromUser(listing);
     if (distance !== null) {
@@ -5904,7 +5905,7 @@ export default function QoldanClient({
               </div>
               <div
                 className="data-source-switch"
-                aria-label="Источник объявлений"
+                aria-label={catalogFilters.listingSource}
               >
                 {(
                   [
@@ -5948,7 +5949,7 @@ export default function QoldanClient({
               <label className="sort-control">
                 <ArrowUpDown />
                 <select
-                  aria-label="Сортировка объявлений"
+                  aria-label={catalogFilters.sortListings}
                   value={listingSort}
                   onChange={(event) =>
                     setListingSort(event.target.value as ListingSort)
@@ -5973,7 +5974,7 @@ export default function QoldanClient({
                 {userLocationLoading
                   ? tr.locating
                   : userCoords
-                    ? `${tr.nearMe} · ${maxDistance} км`
+                    ? `${tr.nearMe} · ${maxDistance} ${catalogFilters.kilometers}`
                     : tr.nearMe}
                 {userCoords && <X />}
               </button>
@@ -5982,7 +5983,7 @@ export default function QoldanClient({
                   className="clear-favorite"
                   onClick={() => setFavoriteOnly(false)}
                 >
-                  <X size={14} /> Все объявления
+                  <X size={14} /> {catalogFilters.allListings}
                 </button>
               )}
               {myOnly && (
@@ -5990,7 +5991,7 @@ export default function QoldanClient({
                   className="clear-favorite"
                   onClick={() => setMyOnly(false)}
                 >
-                  <X size={14} /> Все объявления
+                  <X size={14} /> {catalogFilters.allListings}
                 </button>
               )}
               {!favoriteOnly && !myOnly && (
@@ -6002,10 +6003,10 @@ export default function QoldanClient({
                   }
                   title={
                     userCoords
-                      ? 'Выключите «Рядом со мной»: точная геопозиция не сохраняется'
+                      ? catalogFilters.turnOffNearby
                       : hasSavableSearch
-                        ? 'Получать новые реальные совпадения'
-                        : 'Сначала задайте условие поиска'
+                        ? catalogFilters.notifyMatches
+                        : catalogFilters.noSearch
                   }
                   onClick={() => void saveCurrentSearch()}
                 >
@@ -6027,7 +6028,7 @@ export default function QoldanClient({
           {filtersOpen && (
             <div className="filter-panel national-filters">
               <label>
-                Категория
+                {internal.listing.category}
                 <select
                   value={categoryFilter}
                   onChange={(e) => {
@@ -6037,16 +6038,18 @@ export default function QoldanClient({
                     }
                   }}
                 >
-                  <option>Все категории</option>
+                  <option value="Все категории">{catalogFilters.allCategories}</option>
                   {[...new Set(allListings.map((x) => x.category))].map((x) => (
-                    <option key={x}>{x}</option>
+                    <option key={x} value={x}>{listingPageCopy(appLang).categoryLabel(x)}</option>
                   ))}
                 </select>
               </label>
               <label className="radius-filter">
-                Радиус:{' '}
+                {catalogFilters.radius}:{' '}
                 <b>
-                  {userCoords ? `${maxDistance} км` : 'сначала включите GPS'}
+                  {userCoords
+                    ? `${maxDistance} ${catalogFilters.kilometers}`
+                    : catalogFilters.enableGps}
                 </b>
                 <input
                   type="range"
@@ -6058,8 +6061,8 @@ export default function QoldanClient({
                 />
                 <small>
                   {userCoords
-                    ? 'Точные точки считаются точно, остальные — приблизительно'
-                    : 'Без геопозиции каталог фильтруется только по региону'}
+                    ? catalogFilters.distanceAccuracy
+                    : catalogFilters.regionOnly}
                 </small>
               </label>
               <label className="mini-check">
@@ -6068,7 +6071,7 @@ export default function QoldanClient({
                   checked={deliveryOnly}
                   onChange={(e) => setDeliveryOnly(e.target.checked)}
                 />{' '}
-                С доставкой
+                {catalogFilters.deliveryOnly}
               </label>
               <label className="mini-check">
                 <input
@@ -6076,7 +6079,7 @@ export default function QoldanClient({
                   checked={companyOnly}
                   onChange={(e) => setCompanyOnly(e.target.checked)}
                 />{' '}
-                Магазины и компании
+                {catalogFilters.companyOnly}
               </label>
               <button
                 onClick={() => {
@@ -6091,7 +6094,7 @@ export default function QoldanClient({
                   setUserCoords(null);
                 }}
               >
-                Сбросить
+                {catalogFilters.reset}
               </button>
             </div>
           )}
@@ -6102,12 +6105,12 @@ export default function QoldanClient({
                   <Beef />
                 </span>
                 <div>
-                  <b>Подберите животных</b>
-                  <small>Три простых фильтра — без сложной анкеты</small>
+                  <b>{catalogFilters.livestockTitle}</b>
+                  <small>{catalogFilters.livestockNote}</small>
                 </div>
               </div>
               <label>
-                Вид скота
+                {internal.listing.livestockType}
                 <select
                   value={livestockTypeFilter}
                   onChange={(e) =>
@@ -6116,17 +6119,14 @@ export default function QoldanClient({
                     )
                   }
                 >
-                  <option>Все виды</option>
-                  <option>Лошади</option>
-                  <option>Крупный рогатый скот</option>
-                  <option>Овцы</option>
-                  <option>Козы</option>
-                  <option>Верблюды</option>
-                  <option>Другое</option>
+                  <option value="Все виды">{catalogFilters.allLivestockTypes}</option>
+                  {internal.listing.livestockTypes.map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
                 </select>
               </label>
               <label>
-                Количество
+                {catalogFilters.livestockQuantity}
                 <select
                   value={livestockQuantityGroup}
                   onChange={(e) =>
@@ -6135,17 +6135,14 @@ export default function QoldanClient({
                     )
                   }
                 >
-                  {Object.entries(livestockQuantityGroupLabels).map(
-                    ([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ),
-                  )}
+                  <option value="all">{catalogFilters.anyQuantity}</option>
+                  <option value="single">{catalogFilters.oneAnimal}</option>
+                  <option value="small_group">{catalogFilters.smallGroup}</option>
+                  <option value="large_group">{catalogFilters.largeGroup}</option>
                 </select>
               </label>
               <label>
-                Цена указана
+                {catalogFilters.livestockPriceMode}
                 <select
                   value={livestockPriceModeFilter}
                   onChange={(e) =>
@@ -6154,17 +6151,13 @@ export default function QoldanClient({
                     )
                   }
                 >
-                  {Object.entries(livestockPriceModeLabels).map(
-                    ([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ),
-                  )}
+                  <option value="all">{catalogFilters.anyPrice}</option>
+                  <option value="per_head">{internal.listing.perHead}</option>
+                  <option value="whole_group">{catalogFilters.wholeGroup}</option>
                 </select>
               </label>
               <button type="button" onClick={resetLivestockFilters}>
-                <X /> Очистить
+                <X /> {internal.listing.clear}
               </button>
             </div>
           )}

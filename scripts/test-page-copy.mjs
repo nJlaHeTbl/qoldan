@@ -44,6 +44,12 @@ import { copyFor } from '../lib/ui-copy.ts';
 const shellKeys = Object.keys(copyFor('ru').shell).sort();
 for (const lang of ['kk', 'en']) assert.deepEqual(Object.keys(copyFor(lang).shell).sort(), shellKeys, `shell keys ${lang}`);
 for (const [key, value] of Object.entries(copyFor('en').shell)) assert.ok(!cyrillic.test(value), `English shell ${key} has Cyrillic`);
+const englishCatalog = copyFor('en').catalogFilters;
+assert.equal(englishCatalog?.sortListings, 'Sort listings');
+assert.equal(englishCatalog?.noSearch, 'Set search criteria first');
+for (const [key, value] of Object.entries(englishCatalog)) {
+  assert.ok(!cyrillic.test(value), `English catalog filter ${key} has Cyrillic`);
+}
 console.log('page copy tests passed');
 
 // Regions, directions menu and demo examples: every language is complete and English has no Cyrillic.
