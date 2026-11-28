@@ -19,6 +19,7 @@ const TESTS = [
   'test-server-messages',
   'test-auth',
   'test-backup',
+  'test-d1-backup',
   'test-legal',
   'test-favorites',
   'test-listing-edit',
@@ -50,6 +51,10 @@ const report = (step) => {
 
 for (const test of TESTS) {
   const step = run(test, ['--experimental-strip-types', `scripts/${test}.mjs`], { capture: true });
+  if (step.ok && step.out.startsWith('SKIP ')) {
+    console.log(step.out.split('\n', 1)[0].trim());
+    continue;
+  }
   report(step);
   if (!step.ok) console.log(step.out.split('\n').slice(-25).join('\n'));
 }

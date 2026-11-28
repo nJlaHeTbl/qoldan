@@ -24,7 +24,14 @@ import { matchesSmartQuery, parseSmartQuery } from '@/lib/smart-search';
 import { formatPriceText } from '@/lib/price';
 import { LISTING_IMAGE_TYPES, optimizeListingImage } from '@/lib/image-optimize';
 import { localizeError } from '@/lib/localize-error';
-import { copyFor, money as uiMoney, dateTime as uiDateTime, storeLangCookie } from '@/lib/ui-copy';
+import {
+  copyFor,
+  money as uiMoney,
+  dateTime as uiDateTime,
+  savedSearchDisplay,
+  savedSearchName,
+  storeLangCookie,
+} from '@/lib/ui-copy';
 import ConsentNote from '@/components/ConsentNote';
 import {
   ArrowRight,
@@ -545,17 +552,6 @@ const livestockQuantityLabel = (quantity: number) => {
           ? 'головы'
           : 'голов';
   return `${quantity} ${word}`;
-};
-const livestockPriceModeLabels: Record<'all' | LivestockPriceMode, string> = {
-  all: 'Любая цена',
-  per_head: 'За одну голову',
-  whole_group: 'За всю группу',
-};
-const livestockQuantityGroupLabels: Record<LivestockQuantityGroup, string> = {
-  all: 'Любое количество',
-  single: '1 голова',
-  small_group: '2–10 голов',
-  large_group: '11 и больше',
 };
 const parseCalendarDate = (value: string) => {
   const [year, month, day] = value.split('-').map(Number);
@@ -1595,7 +1591,6 @@ const internalContent = {
       firstRating:
         'Первая оценка появится после завершённой работы через мини‑тендер Qoldan.',
       moderation: 'Модерация',
-      savedSearches: 'Сохранённые поиски',
       recent: 'Недавно просмотренные',
       favorites: 'Избранное',
       messages: 'Сообщения',
@@ -1931,7 +1926,6 @@ const internalContent = {
       firstRating:
         'Алғашқы баға Qoldan мини-тендері арқылы аяқталған жұмыстан кейін шығады.',
       moderation: 'Модерация',
-      savedSearches: 'Сақталған іздеулер',
       recent: 'Жақында қаралғандар',
       favorites: 'Таңдаулы',
       messages: 'Хабарламалар',
@@ -2267,7 +2261,6 @@ const internalContent = {
       firstRating:
         'The first rating appears after work completed through a Qoldan mini-tender.',
       moderation: 'Moderation',
-      savedSearches: 'Saved searches',
       recent: 'Recently viewed',
       favorites: 'Favorites',
       messages: 'Messages',
@@ -3138,6 +3131,7 @@ export default function QoldanClient({
       ? calculateDistanceKm(userCoords, resolveCoordinates(listing))
       : null;
   const homeCopy = copyFor(appLang).shell;
+  const { catalogFilters, savedSearch: savedSearchCopy } = copyFor(appLang);
   const listingDistanceLabel = (listing: Listing) => {
     const distance = distanceFromUser(listing);
     if (distance !== null) {
@@ -3529,27 +3523,20 @@ export default function QoldanClient({
   const saveCurrentSearch = async () => {
     if (!requireSignIn()) return;
     if (!hasSavableSearch) {
-      notify('Сначала задайте запрос, регион или фильтр');
+      notify(savedSearchCopy.missingCriteria);
       return;
     }
-    const name = [
-      query.trim() ? `«${query.trim()}»` : '',
-      type !== 'Все' ? type : '',
-      categoryFilter !== 'Все категории' ? categoryFilter : '',
-      selectedRegion !== 'Весь Казахстан' ? selectedRegion : '',
-      deliveryOnly ? 'С доставкой' : '',
-      companyOnly ? 'Компании' : '',
-      livestockTypeFilter !== 'Все виды' ? livestockTypeFilter : '',
-      livestockPriceModeFilter !== 'all'
-        ? livestockPriceModeLabels[livestockPriceModeFilter]
-        : '',
-      livestockQuantityGroup !== 'all'
-        ? livestockQuantityGroupLabels[livestockQuantityGroup]
-        : '',
-    ]
-      .filter(Boolean)
-      .join(' · ')
-      .slice(0, 120);
+    const filters = {
+      query: query.trim(),
+      region: selectedRegion,
+      category: categoryFilter,
+      offerType: type,
+      deliveryOnly,
+      companyOnly,
+      livestockType: livestockTypeFilter,
+      livestockPriceMode: livestockPriceModeFilter,
+      livestockQuantityGroup,
+    };
     setSubmitting('saved-search-create');
     try {
       const response = await fetch('/api/saved-searches', {
@@ -3557,16 +3544,8 @@ export default function QoldanClient({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           action: 'create',
-          name,
-          query: query.trim(),
-          region: selectedRegion,
-          category: categoryFilter,
-          offerType: type,
-          deliveryOnly,
-          companyOnly,
-          livestockType: livestockTypeFilter,
-          livestockPriceMode: livestockPriceModeFilter,
-          livestockQuantityGroup,
+          name: savedSearchName(filters),
+          ...filters,
         }),
       });
       if (!response.ok) throw new Error(await apiError(response));
@@ -3574,10 +3553,10 @@ export default function QoldanClient({
         savedSearch: SavedSearchItem;
       };
       setSavedSearches((current) => [data.savedSearch, ...current]);
-      notify('Поиск сохранён — новые объявления появятся в уведомлениях');
+      notify(savedSearchCopy.saved);
     } catch (error) {
       notify(
-        error instanceof Error ? error.message : 'Не удалось сохранить поиск',
+        error instanceof Error ? error.message : savedSearchCopy.saveFailed,
       );
     } finally {
       setSubmitting(null);
@@ -3631,7 +3610,7 @@ export default function QoldanClient({
       notify(
         error instanceof Error
           ? error.message
-          : 'Не удалось отметить поиск просмотренным',
+          : savedSearchCopy.viewFailed,
       );
     }
   };
@@ -3647,10 +3626,10 @@ export default function QoldanClient({
       setSavedSearches((current) =>
         current.filter((item) => item.id !== savedSearchId),
       );
-      notify('Сохранённый поиск удалён');
+      notify(savedSearchCopy.deleted);
     } catch (error) {
       notify(
-        error instanceof Error ? error.message : 'Не удалось удалить поиск',
+        error instanceof Error ? error.message : savedSearchCopy.deleteFailed,
       );
     } finally {
       setSubmitting(null);
@@ -5904,7 +5883,7 @@ export default function QoldanClient({
               </div>
               <div
                 className="data-source-switch"
-                aria-label="Источник объявлений"
+                aria-label={catalogFilters.listingSource}
               >
                 {(
                   [
@@ -5948,7 +5927,7 @@ export default function QoldanClient({
               <label className="sort-control">
                 <ArrowUpDown />
                 <select
-                  aria-label="Сортировка объявлений"
+                  aria-label={catalogFilters.sortListings}
                   value={listingSort}
                   onChange={(event) =>
                     setListingSort(event.target.value as ListingSort)
@@ -5973,7 +5952,7 @@ export default function QoldanClient({
                 {userLocationLoading
                   ? tr.locating
                   : userCoords
-                    ? `${tr.nearMe} · ${maxDistance} км`
+                    ? `${tr.nearMe} · ${maxDistance} ${catalogFilters.kilometers}`
                     : tr.nearMe}
                 {userCoords && <X />}
               </button>
@@ -5982,7 +5961,7 @@ export default function QoldanClient({
                   className="clear-favorite"
                   onClick={() => setFavoriteOnly(false)}
                 >
-                  <X size={14} /> Все объявления
+                  <X size={14} /> {catalogFilters.allListings}
                 </button>
               )}
               {myOnly && (
@@ -5990,7 +5969,7 @@ export default function QoldanClient({
                   className="clear-favorite"
                   onClick={() => setMyOnly(false)}
                 >
-                  <X size={14} /> Все объявления
+                  <X size={14} /> {catalogFilters.allListings}
                 </button>
               )}
               {!favoriteOnly && !myOnly && (
@@ -6002,10 +5981,10 @@ export default function QoldanClient({
                   }
                   title={
                     userCoords
-                      ? 'Выключите «Рядом со мной»: точная геопозиция не сохраняется'
+                      ? catalogFilters.turnOffNearby
                       : hasSavableSearch
-                        ? 'Получать новые реальные совпадения'
-                        : 'Сначала задайте условие поиска'
+                        ? catalogFilters.notifyMatches
+                        : catalogFilters.noSearch
                   }
                   onClick={() => void saveCurrentSearch()}
                 >
@@ -6027,7 +6006,7 @@ export default function QoldanClient({
           {filtersOpen && (
             <div className="filter-panel national-filters">
               <label>
-                Категория
+                {internal.listing.category}
                 <select
                   value={categoryFilter}
                   onChange={(e) => {
@@ -6037,16 +6016,18 @@ export default function QoldanClient({
                     }
                   }}
                 >
-                  <option>Все категории</option>
+                  <option value="Все категории">{catalogFilters.allCategories}</option>
                   {[...new Set(allListings.map((x) => x.category))].map((x) => (
-                    <option key={x}>{x}</option>
+                    <option key={x} value={x}>{listingPageCopy(appLang).categoryLabel(x)}</option>
                   ))}
                 </select>
               </label>
               <label className="radius-filter">
-                Радиус:{' '}
+                {catalogFilters.radius}:{' '}
                 <b>
-                  {userCoords ? `${maxDistance} км` : 'сначала включите GPS'}
+                  {userCoords
+                    ? `${maxDistance} ${catalogFilters.kilometers}`
+                    : catalogFilters.enableGps}
                 </b>
                 <input
                   type="range"
@@ -6058,8 +6039,8 @@ export default function QoldanClient({
                 />
                 <small>
                   {userCoords
-                    ? 'Точные точки считаются точно, остальные — приблизительно'
-                    : 'Без геопозиции каталог фильтруется только по региону'}
+                    ? catalogFilters.distanceAccuracy
+                    : catalogFilters.regionOnly}
                 </small>
               </label>
               <label className="mini-check">
@@ -6068,7 +6049,7 @@ export default function QoldanClient({
                   checked={deliveryOnly}
                   onChange={(e) => setDeliveryOnly(e.target.checked)}
                 />{' '}
-                С доставкой
+                {catalogFilters.deliveryOnly}
               </label>
               <label className="mini-check">
                 <input
@@ -6076,7 +6057,7 @@ export default function QoldanClient({
                   checked={companyOnly}
                   onChange={(e) => setCompanyOnly(e.target.checked)}
                 />{' '}
-                Магазины и компании
+                {catalogFilters.companyOnly}
               </label>
               <button
                 onClick={() => {
@@ -6091,7 +6072,7 @@ export default function QoldanClient({
                   setUserCoords(null);
                 }}
               >
-                Сбросить
+                {catalogFilters.reset}
               </button>
             </div>
           )}
@@ -6102,12 +6083,12 @@ export default function QoldanClient({
                   <Beef />
                 </span>
                 <div>
-                  <b>Подберите животных</b>
-                  <small>Три простых фильтра — без сложной анкеты</small>
+                  <b>{catalogFilters.livestockTitle}</b>
+                  <small>{catalogFilters.livestockNote}</small>
                 </div>
               </div>
               <label>
-                Вид скота
+                {internal.listing.livestockType}
                 <select
                   value={livestockTypeFilter}
                   onChange={(e) =>
@@ -6116,17 +6097,14 @@ export default function QoldanClient({
                     )
                   }
                 >
-                  <option>Все виды</option>
-                  <option>Лошади</option>
-                  <option>Крупный рогатый скот</option>
-                  <option>Овцы</option>
-                  <option>Козы</option>
-                  <option>Верблюды</option>
-                  <option>Другое</option>
+                  <option value="Все виды">{catalogFilters.allLivestockTypes}</option>
+                  {internal.listing.livestockTypes.map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
                 </select>
               </label>
               <label>
-                Количество
+                {catalogFilters.livestockQuantity}
                 <select
                   value={livestockQuantityGroup}
                   onChange={(e) =>
@@ -6135,17 +6113,14 @@ export default function QoldanClient({
                     )
                   }
                 >
-                  {Object.entries(livestockQuantityGroupLabels).map(
-                    ([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ),
-                  )}
+                  <option value="all">{catalogFilters.anyQuantity}</option>
+                  <option value="single">{catalogFilters.oneAnimal}</option>
+                  <option value="small_group">{catalogFilters.smallGroup}</option>
+                  <option value="large_group">{catalogFilters.largeGroup}</option>
                 </select>
               </label>
               <label>
-                Цена указана
+                {catalogFilters.livestockPriceMode}
                 <select
                   value={livestockPriceModeFilter}
                   onChange={(e) =>
@@ -6154,17 +6129,13 @@ export default function QoldanClient({
                     )
                   }
                 >
-                  {Object.entries(livestockPriceModeLabels).map(
-                    ([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ),
-                  )}
+                  <option value="all">{catalogFilters.anyPrice}</option>
+                  <option value="per_head">{internal.listing.perHead}</option>
+                  <option value="whole_group">{catalogFilters.wholeGroup}</option>
                 </select>
               </label>
               <button type="button" onClick={resetLivestockFilters}>
-                <X /> Очистить
+                <X /> {internal.listing.clear}
               </button>
             </div>
           )}
@@ -9075,7 +9046,7 @@ export default function QoldanClient({
                     </button>
                   )}
                   <button onClick={() => setModal('saved-searches')}>
-                    <Bookmark /> {internal.profile.savedSearches}
+                    <Bookmark /> {savedSearchCopy.title}
                     <b>{savedSearchNewCount || savedSearches.length}</b>
                   </button>
                   <button onClick={() => setModal('my-auctions')}>
@@ -9351,105 +9322,77 @@ export default function QoldanClient({
                     <Bookmark />
                   </span>
                   <div>
-                    <small>ПЕРСОНАЛЬНЫЙ ПОИСК</small>
-                    <h2>Сохранённые поиски</h2>
-                    <p>
-                      Qoldan следит только за настоящими объявлениями и покажет
-                      новые совпадения здесь и в уведомлениях.
-                    </p>
+                    <small>{savedSearchCopy.kicker}</small>
+                    <h2>{savedSearchCopy.title}</h2>
+                    <p>{savedSearchCopy.lead}</p>
                   </div>
                 </div>
                 {savedSearches.length > 0 ? (
                   <div className="saved-search-list">
-                    {savedSearches.map((savedSearch) => (
-                      <article key={savedSearch.id}>
-                        <span className="saved-search-icon">
-                          <Search />
-                        </span>
-                        <div className="saved-search-copy">
-                          <div>
-                            <h3>{savedSearch.name}</h3>
-                            {savedSearch.newMatches > 0 && (
-                              <b>
-                                {savedSearch.newMatches === 1
-                                  ? '1 новое'
-                                  : `${savedSearch.newMatches} новых`}
-                              </b>
-                            )}
+                    {savedSearches.map((savedSearch) => {
+                      const listingCopy = listingPageCopy(appLang);
+                      const { title, summary } = savedSearchDisplay(
+                        appLang,
+                        savedSearch,
+                        {
+                          offerType: listingCopy.offerLabel(savedSearch.offerType),
+                          category: listingCopy.categoryLabel(savedSearch.category),
+                          region: regionLabel(appLang, savedSearch.region),
+                          livestockType: localizedLivestockType(savedSearch.livestockType),
+                          perHead: internal.listing.perHead,
+                        },
+                      );
+                      return (
+                        <article key={savedSearch.id}>
+                          <span className="saved-search-icon">
+                            <Search />
+                          </span>
+                          <div className="saved-search-copy">
+                            <div>
+                              <h3>{title}</h3>
+                              {savedSearch.newMatches > 0 && (
+                                <b>
+                                  {savedSearchCopy.newMatches(savedSearch.newMatches)}
+                                </b>
+                              )}
+                            </div>
+                            <p>{summary}</p>
+                            <small>
+                              {savedSearchCopy.totalMatches(savedSearch.totalMatches)}
+                            </small>
                           </div>
-                          <p>
-                            {[
-                              savedSearch.query
-                                ? `Запрос: ${savedSearch.query}`
-                                : '',
-                              savedSearch.offerType !== 'Все'
-                                ? savedSearch.offerType
-                                : '',
-                              savedSearch.category !== 'Все категории'
-                                ? savedSearch.category
-                                : '',
-                              savedSearch.region !== 'Весь Казахстан'
-                                ? savedSearch.region
-                                : '',
-                              savedSearch.deliveryOnly ? 'С доставкой' : '',
-                              savedSearch.companyOnly
-                                ? 'Магазины и компании'
-                                : '',
-                              savedSearch.livestockType !== 'Все виды'
-                                ? savedSearch.livestockType
-                                : '',
-                              savedSearch.livestockPriceMode !== 'all'
-                                ? livestockPriceModeLabels[
-                                    savedSearch.livestockPriceMode
-                                  ]
-                                : '',
-                              savedSearch.livestockQuantityGroup !== 'all'
-                                ? livestockQuantityGroupLabels[
-                                    savedSearch.livestockQuantityGroup
-                                  ]
-                                : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </p>
-                          <small>
-                            Сейчас найдено: {savedSearch.totalMatches}
-                          </small>
-                        </div>
-                        <div className="saved-search-actions">
-                          <button
-                            type="button"
-                            className="apply-saved-search"
-                            onClick={() => void applySavedSearch(savedSearch)}
-                          >
-                            Показать <ArrowRight />
-                          </button>
-                          <button
-                            type="button"
-                            className="delete-saved-search"
-                            aria-label={`Удалить поиск ${savedSearch.name}`}
-                            disabled={
-                              submitting ===
-                              `saved-search-delete-${savedSearch.id}`
-                            }
-                            onClick={() =>
-                              void deleteSavedSearch(savedSearch.id)
-                            }
-                          >
-                            <X />
-                          </button>
-                        </div>
-                      </article>
-                    ))}
+                          <div className="saved-search-actions">
+                            <button
+                              type="button"
+                              className="apply-saved-search"
+                              onClick={() => void applySavedSearch(savedSearch)}
+                            >
+                              {savedSearchCopy.show} <ArrowRight />
+                            </button>
+                            <button
+                              type="button"
+                              className="delete-saved-search"
+                              aria-label={savedSearchCopy.delete(title)}
+                              disabled={
+                                submitting ===
+                                `saved-search-delete-${savedSearch.id}`
+                              }
+                              onClick={() =>
+                                void deleteSavedSearch(savedSearch.id)
+                              }
+                            >
+                              <X />
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="notification-empty saved-search-empty">
                     <Bookmark />
-                    <b>Поисков пока нет</b>
-                    <span>
-                      Выберите запрос, регион или фильтр в каталоге и нажмите
-                      «Сохранить поиск».
-                    </span>
+                    <b>{savedSearchCopy.emptyTitle}</b>
+                    <span>{savedSearchCopy.emptyText}</span>
                   </div>
                 )}
               </>
@@ -10933,7 +10876,7 @@ export default function QoldanClient({
                               className="appeal-inline-button"
                               onClick={() => setModal('saved-searches')}
                             >
-                              <Bookmark /> Открыть сохранённые поиски
+                              <Bookmark /> {savedSearchCopy.open}
                             </button>
                           )}
                         </div>

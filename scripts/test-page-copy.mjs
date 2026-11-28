@@ -40,10 +40,52 @@ for (const [key, value] of Object.entries({ ...housingCopy('en'), ...locationCop
 }
 assert.equal(housingCopy('en').roomsGuests(1, 2), '1 room · up to 2 guests');
 // Home-page shell strings: same keys in every language, no Cyrillic in English.
-import { copyFor } from '../lib/ui-copy.ts';
+import { copyFor, savedSearchDisplay, savedSearchName } from '../lib/ui-copy.ts';
 const shellKeys = Object.keys(copyFor('ru').shell).sort();
 for (const lang of ['kk', 'en']) assert.deepEqual(Object.keys(copyFor(lang).shell).sort(), shellKeys, `shell keys ${lang}`);
 for (const [key, value] of Object.entries(copyFor('en').shell)) assert.ok(!cyrillic.test(value), `English shell ${key} has Cyrillic`);
+const englishCatalog = copyFor('en').catalogFilters;
+assert.equal(englishCatalog?.sortListings, 'Sort listings');
+assert.equal(englishCatalog?.noSearch, 'Set search criteria first');
+for (const [key, value] of Object.entries(englishCatalog)) {
+  assert.ok(!cyrillic.test(value), `English catalog filter ${key} has Cyrillic`);
+}
+const searchFilters = {
+  query: 'hay', offerType: 'Продам', category: 'Скот и животные', region: 'Алматы',
+  deliveryOnly: true, companyOnly: true, livestockType: 'Лошади',
+  livestockPriceMode: 'per_head', livestockQuantityGroup: 'small_group',
+};
+const name = '«hay» · Продам · Скот и животные · Алматы · С доставкой · Компании · Лошади · За одну голову · 2–10 голов';
+const englishLabels = {
+  offerType: listingPageCopy('en').offerLabel(searchFilters.offerType),
+  category: listingPageCopy('en').categoryLabel(searchFilters.category),
+  region: regionLabel('en', searchFilters.region),
+  livestockType: 'Horses',
+  perHead: 'One animal',
+};
+assert.equal(savedSearchName(searchFilters), name);
+const display = savedSearchDisplay('en', { ...searchFilters, name }, englishLabels);
+assert.match(display.title, /^«hay» · For sale · Livestock and animals · Almaty/);
+assert.match(display.summary, /^Query: hay · For sale/);
+assert.match(display.summary, /Horses · One animal · 2–10 animals$/);
+assert.ok(!cyrillic.test(display.title) && !cyrillic.test(display.summary));
+const customSearch = { ...searchFilters, name: 'Моя подборка', query: 'сено' };
+const customDisplay = savedSearchDisplay('en', customSearch, englishLabels);
+assert.equal(customDisplay.title, 'Моя подборка');
+assert.match(customDisplay.summary, /^Query: сено/);
+const russianDisplay = savedSearchDisplay(
+  'ru',
+  { ...searchFilters, name },
+  { ...searchFilters, perHead: 'За одну голову' },
+);
+assert.equal(russianDisplay.title, name);
+assert.match(russianDisplay.summary, /^Запрос: hay · Продам .* Магазины и компании · Лошади/);
+assert.equal(copyFor('kk').savedSearch.title, 'Сақталған іздеулер');
+assert.equal(copyFor('en').savedSearch.newMatches(1), '1 new match');
+assert.equal(copyFor('en').savedSearch.newMatches(2), '2 new matches');
+for (const [key, value] of Object.entries(copyFor('en').savedSearch)) {
+  if (typeof value === 'string') assert.ok(!cyrillic.test(value), `English saved search ${key} has Cyrillic`);
+}
 console.log('page copy tests passed');
 
 // Regions, directions menu and demo examples: every language is complete and English has no Cyrillic.

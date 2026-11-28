@@ -68,6 +68,53 @@ export const COPY = {
     },
     phone: { show: 'Показать телефон', call: 'Позвонить', loading: 'Загрузка…', signIn: 'Войдите, чтобы увидеть номер', failed: 'Не удалось получить номер. Попробуйте позже.', offline: 'Нет связи. Попробуйте ещё раз.', hidden: 'Владелец не показывает номер. Напишите ему в чате Qoldan.', greeting: 'Здравствуйте! Пишу по объявлению Qoldan' },
     home: { kicker: 'ОНЛАЙН-ТОРГИ', endingSoon: 'Скоро заканчиваются торги', bids: (n: number) => `ставок: ${n}`, noBids: 'ставок нет', until: 'До' },
+    catalogFilters: {
+      listingSource: 'Источник объявлений',
+      sortListings: 'Сортировка объявлений',
+      turnOffNearby: 'Выключите «Рядом со мной»: точная геопозиция не сохраняется',
+      notifyMatches: 'Получать новые реальные совпадения',
+      noSearch: 'Сначала задайте условие поиска',
+      allListings: 'Все объявления',
+      allCategories: 'Все категории',
+      radius: 'Радиус',
+      kilometers: 'км',
+      enableGps: 'сначала включите GPS',
+      distanceAccuracy: 'Точные точки считаются точно, остальные — приблизительно',
+      regionOnly: 'Без геопозиции каталог фильтруется только по региону',
+      deliveryOnly: 'С доставкой',
+      companyOnly: 'Магазины и компании',
+      reset: 'Сбросить',
+      livestockTitle: 'Подберите животных',
+      livestockNote: 'Три простых фильтра — без сложной анкеты',
+      allLivestockTypes: 'Все виды',
+      livestockQuantity: 'Количество',
+      livestockPriceMode: 'Цена указана',
+      anyQuantity: 'Любое количество',
+      oneAnimal: '1 голова',
+      smallGroup: '2–10 голов',
+      largeGroup: '11 и больше',
+      anyPrice: 'Любая цена',
+      wholeGroup: 'За всю группу',
+    },
+    savedSearch: {
+      kicker: 'ПЕРСОНАЛЬНЫЙ ПОИСК',
+      title: 'Сохранённые поиски',
+      lead: 'Qoldan следит только за настоящими объявлениями и покажет новые совпадения здесь и в уведомлениях.',
+      emptyTitle: 'Поисков пока нет',
+      emptyText: 'Выберите запрос, регион или фильтр в каталоге и нажмите «Сохранить поиск».',
+      query: (value: string) => `Запрос: ${value}`,
+      newMatches: (count: number) => count === 1 ? '1 новое' : `${count} новых`,
+      totalMatches: (count: number) => `Сейчас найдено: ${count}`,
+      show: 'Показать',
+      delete: (name: string) => `Удалить поиск ${name}`,
+      open: 'Открыть сохранённые поиски',
+      missingCriteria: 'Сначала задайте запрос, регион или фильтр',
+      saved: 'Поиск сохранён — новые объявления появятся в уведомлениях',
+      saveFailed: 'Не удалось сохранить поиск',
+      viewFailed: 'Не удалось отметить поиск просмотренным',
+      deleted: 'Сохранённый поиск удалён',
+      deleteFailed: 'Не удалось удалить поиск',
+    },
     profileData: {
       title: 'Мои данные', text: 'Скачайте всё, что Qoldan хранит о вас, или удалите аккаунт вместе с объявлениями, заявками, откликами и сообщениями.',
       download: 'Скачать мои данные', delete: 'Удалить аккаунт', deleting: 'Удаляем…', myAuctions: 'Мои торги',
@@ -137,6 +184,53 @@ export const COPY = {
     },
     phone: { show: 'Телефонды көрсету', call: 'Қоңырау шалу', loading: 'Жүктелуде…', signIn: 'Нөмірді көру үшін кіріңіз', failed: 'Нөмірді алу мүмкін болмады. Кейінірек көріңіз.', offline: 'Байланыс жоқ. Қайта көріңіз.', hidden: 'Иесі нөмірін көрсетпейді. Оған Qoldan чатында жазыңыз.', greeting: 'Сәлеметсіз бе! Qoldan хабарландыруы бойынша жазып тұрмын' },
     home: { kicker: 'ОНЛАЙН-САУДА', endingSoon: 'Жақында аяқталатын саудалар', bids: (n: number) => `ұсыныс: ${n}`, noBids: 'ұсыныс жоқ', until: 'Дейін' },
+    catalogFilters: {
+      listingSource: 'Хабарландыру көзі',
+      sortListings: 'Хабарландыруларды сұрыптау',
+      turnOffNearby: '«Маған жақын» режимін өшіріңіз: нақты орналасқан жеріңіз сақталмайды',
+      notifyMatches: 'Жаңа сәйкес нақты хабарландыруларды алу',
+      noSearch: 'Алдымен іздеу шартын көрсетіңіз',
+      allListings: 'Барлық хабарландырулар',
+      allCategories: 'Барлық санаттар',
+      radius: 'Радиус',
+      kilometers: 'км',
+      enableGps: 'алдымен GPS қосыңыз',
+      distanceAccuracy: 'Нақты нүктелерге дейінгі қашықтық дәл, қалғаны шамамен есептеледі',
+      regionOnly: 'Геолокациясыз каталог тек өңір бойынша сүзіледі',
+      deliveryOnly: 'Жеткізу бар',
+      companyOnly: 'Дүкендер мен компаниялар',
+      reset: 'Қалпына келтіру',
+      livestockTitle: 'Мал таңдаңыз',
+      livestockNote: 'Үш қарапайым сүзгі',
+      allLivestockTypes: 'Барлық түрлер',
+      livestockQuantity: 'Саны',
+      livestockPriceMode: 'Баға қалай көрсетілген',
+      anyQuantity: 'Кез келген сан',
+      oneAnimal: '1 бас',
+      smallGroup: '2–10 бас',
+      largeGroup: '11 және одан көп',
+      anyPrice: 'Кез келген баға',
+      wholeGroup: 'Бүкіл топ үшін',
+    },
+    savedSearch: {
+      kicker: 'ЖЕКЕ ІЗДЕУ',
+      title: 'Сақталған іздеулер',
+      lead: 'Qoldan тек нақты хабарландыруларды қадағалап, жаңа нәтижелерді осы жерде және хабарландыруларда көрсетеді.',
+      emptyTitle: 'Әзірге сақталған іздеу жоқ',
+      emptyText: 'Каталогта сұрау, өңір немесе сүзгі таңдап, «Іздеуді сақтау» түймесін басыңыз.',
+      query: (value: string) => `Сұрау: ${value}`,
+      newMatches: (count: number) => `${count} жаңа нәтиже`,
+      totalMatches: (count: number) => `Қазір табылғаны: ${count}`,
+      show: 'Көрсету',
+      delete: (name: string) => `«${name}» іздеуін жою`,
+      open: 'Сақталған іздеулерді ашу',
+      missingCriteria: 'Алдымен сұрау, өңір немесе сүзгі таңдаңыз',
+      saved: 'Іздеу сақталды. Жаңа хабарландырулар туралы ескерту аласыз',
+      saveFailed: 'Іздеуді сақтау мүмкін болмады',
+      viewFailed: 'Іздеуді қаралған деп белгілеу мүмкін болмады',
+      deleted: 'Сақталған іздеу жойылды',
+      deleteFailed: 'Іздеуді жою мүмкін болмады',
+    },
     profileData: {
       title: 'Менің деректерім', text: 'Qoldan сіз туралы сақтайтынның бәрін жүктеп алыңыз немесе аккаунтты хабарландырулармен, өтінімдермен, жауаптармен және хабарламалармен бірге жойыңыз.',
       download: 'Деректерімді жүктеу', delete: 'Аккаунтты жою', deleting: 'Жойылуда…', myAuctions: 'Менің саудаларым',
@@ -206,6 +300,53 @@ export const COPY = {
     },
     phone: { show: 'Show phone', call: 'Call', loading: 'Loading…', signIn: 'Sign in to see the number', failed: 'Could not get the number. Try again later.', offline: 'No connection. Try again.', hidden: 'The owner does not show the number. Message them in the Qoldan chat.', greeting: 'Hello! I am contacting you about a Qoldan listing' },
     home: { kicker: 'ONLINE AUCTIONS', endingSoon: 'Auctions ending soon', bids: (n: number) => `bids: ${n}`, noBids: 'no bids', until: 'Until' },
+    catalogFilters: {
+      listingSource: 'Listing source',
+      sortListings: 'Sort listings',
+      turnOffNearby: 'Turn off Near me to save this search. Your exact location is not saved.',
+      notifyMatches: 'Get new matching real listings',
+      noSearch: 'Set search criteria first',
+      allListings: 'All listings',
+      allCategories: 'All categories',
+      radius: 'Radius',
+      kilometers: 'km',
+      enableGps: 'turn on GPS first',
+      distanceAccuracy: 'Distances to exact locations are accurate. Other distances are approximate.',
+      regionOnly: 'Without your location, listings are filtered by region only.',
+      deliveryOnly: 'With delivery',
+      companyOnly: 'Shops and businesses',
+      reset: 'Reset',
+      livestockTitle: 'Find livestock',
+      livestockNote: 'Three simple filters',
+      allLivestockTypes: 'All types',
+      livestockQuantity: 'Quantity',
+      livestockPriceMode: 'Price applies to',
+      anyQuantity: 'Any quantity',
+      oneAnimal: '1 animal',
+      smallGroup: '2–10 animals',
+      largeGroup: '11 or more',
+      anyPrice: 'Any price',
+      wholeGroup: 'Entire group',
+    },
+    savedSearch: {
+      kicker: 'PERSONAL SEARCH',
+      title: 'Saved searches',
+      lead: 'Qoldan tracks real listings and shows new matches here and in your notifications.',
+      emptyTitle: 'No saved searches yet',
+      emptyText: 'Enter a query, choose a region or set a filter in the catalogue, then select “Save search”.',
+      query: (value: string) => `Query: ${value}`,
+      newMatches: (count: number) => `${count} new ${count === 1 ? 'match' : 'matches'}`,
+      totalMatches: (count: number) => `Matches now: ${count}`,
+      show: 'Show results',
+      delete: (name: string) => `Delete search ${name}`,
+      open: 'Open saved searches',
+      missingCriteria: 'Enter a query, choose a region or set a filter first',
+      saved: 'Search saved. New matches will appear in your notifications',
+      saveFailed: 'Could not save the search',
+      viewFailed: 'Could not mark the search as viewed',
+      deleted: 'Saved search deleted',
+      deleteFailed: 'Could not delete the search',
+    },
     profileData: {
       title: 'My data', text: 'Download everything Qoldan stores about you, or delete your account with your listings, requests, responses and messages.',
       download: 'Download my data', delete: 'Delete account', deleting: 'Deleting…', myAuctions: 'My auctions',
@@ -236,6 +377,72 @@ export const COPY = {
 
 export type UiCopy = (typeof COPY)['ru'];
 export const copyFor = (lang: Lang | undefined): UiCopy => COPY[lang ?? 'ru'] as UiCopy;
+
+type SavedSearchFilters = {
+  query: string;
+  offerType: string;
+  category: string;
+  region: string;
+  deliveryOnly: boolean;
+  companyOnly: boolean;
+  livestockType: string;
+  livestockPriceMode: 'all' | 'per_head' | 'whole_group';
+  livestockQuantityGroup: 'all' | 'single' | 'small_group' | 'large_group';
+};
+
+type SavedSearchLabels = {
+  offerType: string;
+  category: string;
+  region: string;
+  livestockType: string;
+  perHead: string;
+};
+
+const searchFilterLabels = (
+  search: SavedSearchFilters,
+  lang?: Lang,
+  labels?: SavedSearchLabels,
+) => {
+  const t = copyFor(lang).catalogFilters;
+  const price = { all: '', per_head: labels?.perHead ?? 'За одну голову', whole_group: t.wholeGroup };
+  const quantity = { all: '', single: t.oneAnimal, small_group: t.smallGroup, large_group: t.largeGroup };
+  return [
+    search.offerType !== 'Все' ? labels?.offerType ?? search.offerType : '',
+    search.category !== 'Все категории' ? labels?.category ?? search.category : '',
+    search.region !== 'Весь Казахстан' ? labels?.region ?? search.region : '',
+    search.deliveryOnly ? t.deliveryOnly : '',
+    search.companyOnly ? (lang ? t.companyOnly : 'Компании') : '',
+    search.livestockType !== 'Все виды' ? labels?.livestockType ?? search.livestockType : '',
+    price[search.livestockPriceMode],
+    quantity[search.livestockQuantityGroup],
+  ];
+};
+
+const joinSearchText = (parts: string[]) => parts.filter(Boolean).join(' · ');
+const searchTitle = (query: string, filters: string[]) =>
+  joinSearchText([query.trim() ? `«${query.trim()}»` : '', ...filters]).slice(0, 120).trim();
+
+export function savedSearchName(search: SavedSearchFilters) {
+  return searchTitle(search.query, searchFilterLabels(search));
+}
+
+export function savedSearchDisplay(
+  lang: Lang,
+  search: SavedSearchFilters & { name: string },
+  labels: SavedSearchLabels,
+) {
+  const t = copyFor(lang).savedSearch;
+  const filters = searchFilterLabels(search, lang, labels);
+  // Older searches store a Russian title generated from the filters. Preserve explicitly supplied names.
+  const title = lang !== 'ru' && search.name === savedSearchName(search)
+    ? searchTitle(search.query, filters)
+    : search.name;
+  return {
+    title,
+    summary: joinSearchText([search.query ? t.query(search.query) : '', ...filters]),
+  };
+}
+
 /** Translates a stored Russian enum value (rate, unit, condition) for display. */
 export const valueLabel = (lang: Lang | undefined, value: string) => {
   const values: Record<string, string> = copyFor(lang).attrs.values;
