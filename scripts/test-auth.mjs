@@ -98,6 +98,11 @@ await ok(post(codeRoute, { channel: 'email', destination: 'Farmer@Example.KZ', c
 assert.equal(sent.at(-1).destination, 'farmer@example.kz');
 await ok(verify(lastCode(), 'farmer@example.kz', 'email'), 200, 'e-mail sign-in');
 assert.equal(sqlite.prepare("SELECT email FROM users WHERE id = (SELECT user_id FROM login_identities WHERE destination = 'farmer@example.kz')").get().email, 'farmer@example.kz');
+// New accounts get a numbered starting name, so two people (and the moderator) can tell each other apart.
+const names = sqlite.prepare('SELECT display_name FROM users WHERE id IN (SELECT user_id FROM login_identities)').all().map((row) => row.display_name);
+assert.equal(names.length, 2);
+for (const name of names) assert.match(name, /^Пользователь \d{4}$/, 'numbered starting name');
+assert.ok(!names.some((name) => /farmer|7011234567/.test(name)), 'the name reveals neither the phone nor the e-mail');
 
 // --- expired codes and sessions ---
 await ok(post(codeRoute, { channel: 'email', destination: 'farmer@example.kz', consent: true }), 200, 'code to expire');

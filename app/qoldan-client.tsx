@@ -23,6 +23,8 @@ import type { AuctionSummary } from '@/lib/auction';
 import { matchesSmartQuery, parseSmartQuery } from '@/lib/smart-search';
 import { formatPriceText } from '@/lib/price';
 import { responsesLabel, responsesReceivedLabel } from '@/lib/plural';
+import { requestFlowCopy } from '@/lib/request-flow-copy';
+import { LANG_CHANGE_EVENT } from '@/lib/ui-copy';
 import { LISTING_IMAGE_TYPES, optimizeListingImage } from '@/lib/image-optimize';
 import { localizeError } from '@/lib/localize-error';
 import { copyFor, money as uiMoney, dateTime as uiDateTime, storeLangCookie } from '@/lib/ui-copy';
@@ -2733,6 +2735,7 @@ export default function QoldanClient({
     useState<RequestItem['kind']>('agro');
   const about = aboutContent[appLang];
   const tr = uiContent[appLang];
+  const rf = requestFlowCopy(appLang);
   const internal = internalContent[appLang];
   const auth = authContent[appLang];
   const renderRegionOptions = () => (
@@ -3031,9 +3034,13 @@ export default function QoldanClient({
     const refreshTimer = window.setInterval(() => {
       void loadMarketplace();
     }, 45_000);
+    // Notifications are written by the server in the interface language: reload them right after a switch.
+    const reloadOnLanguage = () => void loadMarketplace();
+    window.addEventListener(LANG_CHANGE_EVENT, reloadOnLanguage);
     return () => {
       active = false;
       window.clearInterval(refreshTimer);
+      window.removeEventListener(LANG_CHANGE_EVENT, reloadOnLanguage);
     };
   }, []);
   useEffect(() => {
@@ -7520,18 +7527,18 @@ export default function QoldanClient({
                       <div className="request-selection-copy">
                         <small>
                           {activeRequestSelection.status === 'completed'
-                            ? 'РАБОТА ЗАВЕРШЕНА'
+                            ? rf.workDone
                             : activeRequestSelection.mineAsProvider
-                              ? 'ВАС ВЫБРАЛИ ИСПОЛНИТЕЛЕМ'
-                              : 'ИСПОЛНИТЕЛЬ ВЫБРАН'}
+                              ? rf.youWereChosen
+                              : rf.providerChosen}
                         </small>
                         <h3>{activeRequestSelection.providerName}</h3>
                         <p>
-                          Предложение: <b>{formatPriceText(activeRequestSelection.price)}</b>
+                          {rf.offer} <b>{formatPriceText(activeRequestSelection.price)}</b>
                           {activeRequestSelection.status === 'completed' &&
                           activeRequestSelection.completedAt
-                            ? ` · завершено ${formatActivityDate(activeRequestSelection.completedAt)}`
-                            : ' · заявка закрыта для новых откликов'}
+                            ? rf.completedOn(formatActivityDate(activeRequestSelection.completedAt))
+                            : rf.closedForResponses}
                         </p>
                       </div>
                       <div className="request-selection-actions">
@@ -7544,7 +7551,7 @@ export default function QoldanClient({
                             )
                           }
                         >
-                          <UserRound /> Профиль исполнителя
+                          <UserRound /> {rf.providerProfile}
                         </button>
                         {activeRequestSelection.conversationId && (
                           <button
@@ -7556,7 +7563,7 @@ export default function QoldanClient({
                               )
                             }
                           >
-                            <MessageCircle /> Открыть диалог
+                            <MessageCircle /> {rf.openChat}
                           </button>
                         )}
                         {selectedRequest.mine &&
@@ -7572,7 +7579,7 @@ export default function QoldanClient({
                                   void updateRequestSelection('complete')
                                 }
                               >
-                                <CheckCircle2 /> Работа выполнена
+                                <CheckCircle2 /> {rf.markDone}
                               </button>
                               <button
                                 type="button"
@@ -7584,7 +7591,7 @@ export default function QoldanClient({
                                   void updateRequestSelection('cancel')
                                 }
                               >
-                                Отменить выбор
+                                {rf.cancelChoice}
                               </button>
                             </>
                           )}
@@ -7596,7 +7603,7 @@ export default function QoldanClient({
                               className="selection-review"
                               onClick={() => openServiceReview(selectedRequest)}
                             >
-                              <Star fill="currentColor" /> Оценить исполнителя
+                              <Star fill="currentColor" /> {rf.rateProvider}
                             </button>
                           )}
                       </div>
@@ -7607,10 +7614,10 @@ export default function QoldanClient({
                             {activeRequestSelection.review.rating}/5
                           </span>
                           <div>
-                            <b>Проверенный отзыв о работе</b>
+                            <b>{rf.verifiedReview}</b>
                             <p>
                               {activeRequestSelection.review.comment ||
-                                'Заказчик подтвердил выполнение без дополнительного комментария.'}
+                                rf.reviewNoComment}
                             </p>
                             <small>
                               {activeRequestSelection.review.reviewer} ·{' '}
@@ -7648,20 +7655,20 @@ export default function QoldanClient({
                           </button>
                           <small>
                             {response.providerReviewCount > 0
-                              ? `★ ${response.providerRating} · ${response.providerReviewCount} проверенных ${response.providerReviewCount === 1 ? 'работа' : 'работ'} `
-                              : 'Новый исполнитель'}
+                              ? `★ ${response.providerRating} · ${rf.verifiedJobs(response.providerReviewCount)} `
+                              : rf.newProvider}
                           </small>
                         </div>
                         <em>{formatPriceText(response.price)}</em>
                         <small className="bid-message">
-                          {response.message || 'Готов обсудить детали заказа'}
+                          {response.message || rf.defaultMessage}
                         </small>
                         {activeRequestSelection?.responseId === response.id && (
                           <strong className="bid-selected-label">
                             <CheckCircle2 />
                             {activeRequestSelection.status === 'completed'
-                              ? 'Работа завершена'
-                              : 'Выбран'}
+                              ? rf.jobDone
+                              : rf.chosen}
                           </strong>
                         )}
                         {selectedRequest.mine &&
@@ -7679,8 +7686,8 @@ export default function QoldanClient({
                               }
                             >
                               {submitting === 'request-selection-select'
-                                ? 'Выбираем…'
-                                : 'Выбрать исполнителя'}
+                                ? rf.choosing
+                                : rf.choose}
                             </button>
                           )}
                       </div>
@@ -7692,13 +7699,7 @@ export default function QoldanClient({
                   <div className="demo-contact">
                     <b>{responsesReceivedLabel(appLang, selectedRequest.responses)}</b>
                     <span>
-                      {
-                        {
-                          ru: 'Их детали доступны автору заявки. Добавьте своё предложение ниже.',
-                          kk: 'Олардың мәліметтерін өтінім авторы ғана көреді. Өз ұсынысыңызды төменде қосыңыз.',
-                          en: 'Only the request author sees their details. Add your offer below.',
-                        }[appLang]
-                      }
+                      {rf.responsesHidden}
                     </span>
                   </div>
                 ) : null}
@@ -10858,9 +10859,9 @@ export default function QoldanClient({
                     <Bell />
                   </span>
                   <div>
-                    <small>УВЕДОМЛЕНИЯ</small>
-                    <h2>Что нового</h2>
-                    <p>Отклики и запросы по вашим публикациям, снижение цен в избранном.</p>
+                    <small>{rf.notifKicker}</small>
+                    <h2>{rf.notifTitle}</h2>
+                    <p>{rf.notifLead}</p>
                   </div>
                 </div>
                 {activities.length > 0 ? (
@@ -10895,12 +10896,12 @@ export default function QoldanClient({
                                 className={`appeal-inline-status ${activity.appealStatus}`}
                               >
                                 {activity.appealStatus === 'new'
-                                  ? 'Апелляция отправлена'
+                                  ? rf.appealSent
                                   : activity.appealStatus === 'reviewing'
-                                    ? 'Апелляция проверяется'
+                                    ? rf.appealReviewing
                                     : activity.appealStatus === 'approved'
-                                      ? 'Апелляция одобрена'
-                                      : 'Апелляция отклонена'}
+                                      ? rf.appealApproved
+                                      : rf.appealRejected}
                               </span>
                             ) : (
                               <button
@@ -10908,7 +10909,7 @@ export default function QoldanClient({
                                 className="appeal-inline-button"
                                 onClick={() => openAppeal(activity)}
                               >
-                                <Scale /> Оспорить решение
+                                <Scale /> {rf.disputeDecision}
                               </button>
                             ))}
                           {activity.kind === 'message' && (
@@ -10917,7 +10918,7 @@ export default function QoldanClient({
                               className="appeal-inline-button"
                               onClick={() => void openMessages()}
                             >
-                              <MessageCircle /> Открыть сообщения
+                              <MessageCircle /> {rf.openMessages}
                             </button>
                           )}
                           {activity.kind === 'price' &&
@@ -10930,7 +10931,7 @@ export default function QoldanClient({
                                   if (target) openListing(target);
                                 }}
                               >
-                                <TrendingDown /> Открыть объявление
+                                <TrendingDown /> {rf.openListing}
                               </button>
                             )}
                           {activity.kind === 'search' && (
@@ -10939,7 +10940,7 @@ export default function QoldanClient({
                               className="appeal-inline-button"
                               onClick={() => setModal('saved-searches')}
                             >
-                              <Bookmark /> Открыть сохранённые поиски
+                              <Bookmark /> {rf.openSavedSearches}
                             </button>
                           )}
                         </div>
@@ -10949,11 +10950,8 @@ export default function QoldanClient({
                 ) : (
                   <div className="notification-empty">
                     <Bell />
-                    <b>Пока тихо</b>
-                    <span>
-                      Когда кто-то откликнется или запросит аренду, событие
-                      появится здесь.
-                    </span>
+                    <b>{rf.quietTitle}</b>
+                    <span>{rf.quietText}</span>
                   </div>
                 )}
               </>

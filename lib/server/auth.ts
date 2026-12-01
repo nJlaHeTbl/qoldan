@@ -61,6 +61,16 @@ export function generateCode() {
   }
 }
 
+/**
+ * Starting name for a new own-mode account: "Пользователь 4821". The number is random, not taken from the phone
+ * or e-mail, so it reveals nothing; it only lets the other side and moderators tell people apart.
+ */
+export function defaultDisplayName() {
+  const buffer = new Uint32Array(1);
+  crypto.getRandomValues(buffer);
+  return `Пользователь ${1000 + (buffer[0] % 9000)}`;
+}
+
 function sameText(a: string, b: string) {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -165,7 +175,7 @@ export async function verifyCode(
     await db.batch([
       db
         .prepare('INSERT INTO users (id, email, display_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
-        .bind(userId, channel === 'email' ? destination : '', 'Пользователь Qoldan', now, now),
+        .bind(userId, channel === 'email' ? destination : '', defaultDisplayName(), now, now),
       db
         .prepare('INSERT INTO login_identities (id, user_id, channel, destination, created_at) VALUES (?, ?, ?, ?, ?)')
         .bind(crypto.randomUUID(), userId, channel, destination, now),

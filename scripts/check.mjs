@@ -29,6 +29,7 @@ const TESTS = [
   'test-auth-delivery',
   'test-no-native-dialogs',
   'test-plural-price',
+  'test-request-i18n',
 ];
 
 const node = process.execPath;

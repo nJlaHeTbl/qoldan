@@ -12,7 +12,9 @@ import {
   type SavedSearchRow,
 } from '@/lib/server/saved-searches';
 import { readAttributes } from '@/lib/listing-attributes';
+import { activityCopy } from '@/lib/activity-copy';
 import { formatPriceText, priceNumber } from '@/lib/price';
+import { langFromRequest } from '@/lib/server/lang-from-request';
 import {
   AUCTION_COLUMNS,
   settleDueAuctions,
@@ -133,6 +135,7 @@ type MessageActivityRow = {
 };
 
 export async function GET(request: Request) {
+  const ac = activityCopy(langFromRequest(request));
   const authenticatedViewer = await getViewer(request);
   const viewer = authenticatedViewer || {
     id: '__qoldan_public_guest__',
@@ -576,33 +579,33 @@ export async function GET(request: Request) {
       : { results: [] as Record<string, unknown>[] };
     const auctionActivities = auctionActivityResult.results.flatMap((row) => {
       const amount = row.current_bid === null ? 0 : Number(row.current_bid);
-      const money = `${amount.toLocaleString('ru-RU')} ₸`;
+      const money = ac.tenge(amount);
       const title = String(row.title);
       const at = Number(row.settled_at || row.updated_at);
       const base = { kind: 'response' as const, createdAt: at };
       if (row.seller_id === viewer.id) {
         if (row.status === 'active' && Number(row.bid_count) > 0) {
-          return [{ ...base, id: `auction-bid-${String(row.id)}-${String(row.bid_count)}`, title: 'Новая ставка в ваших торгах', description: `«${title}» · сейчас ${money}` }];
+          return [{ ...base, id: `auction-bid-${String(row.id)}-${String(row.bid_count)}`, title: ac.auctionNewBid, description: `«${title}» · ${ac.now(money)}` }];
         }
         if (row.status === 'ended') {
           return [{
             ...base,
             id: `auction-end-${String(row.id)}`,
-            title: row.result === 'sold' ? 'Торги завершены: товар продан' : row.result === 'reserve_not_met' ? 'Торги завершены: резервная цена не достигнута' : 'Торги завершены без ставок',
-            description: row.result === 'sold' ? `«${title}» · ${money}. Победитель напишет вам в чате` : `«${title}»`,
+            title: row.result === 'sold' ? ac.auctionSold : row.result === 'reserve_not_met' ? ac.auctionReserveNotMet : ac.auctionNoBids,
+            description: row.result === 'sold' ? `«${title}» · ${money}. ${ac.winnerWillWrite}` : `«${title}»`,
           }];
         }
         return [];
       }
       if (!row.i_bid) return [];
       if (row.status === 'active' && row.leader_id !== viewer.id) {
-        return [{ ...base, id: `auction-outbid-${String(row.id)}-${String(row.bid_count)}`, title: 'Вашу ставку перебили', description: `«${title}» · сейчас ${money}` }];
+        return [{ ...base, id: `auction-outbid-${String(row.id)}-${String(row.bid_count)}`, title: ac.auctionOutbid, description: `«${title}» · ${ac.now(money)}` }];
       }
       if (row.status === 'ended' && row.winner_id === viewer.id) {
-        return [{ ...base, id: `auction-won-${String(row.id)}`, title: 'Вы выиграли торги', description: `«${title}» · ${money}. Напишите продавцу в чате Qoldan` }];
+        return [{ ...base, id: `auction-won-${String(row.id)}`, title: ac.auctionWon, description: `«${title}» · ${money}. ${ac.writeSeller}` }];
       }
       if (row.status === 'ended') {
-        return [{ ...base, id: `auction-lost-${String(row.id)}`, title: 'Торги завершены', description: `«${title}» · победила другая ставка` }];
+        return [{ ...base, id: `auction-lost-${String(row.id)}`, title: ac.auctionEnded, description: `«${title}» · ${ac.otherBidWon}` }];
       }
       return [];
     });
@@ -616,8 +619,8 @@ export async function GET(request: Request) {
         {
           id: `price-drop-${row.listing_id}-${now}`,
           kind: 'price',
-          title: 'Цена снизилась',
-          description: `«${row.title}» · было ${before.toLocaleString('ru-RU')} ₸, стало ${now.toLocaleString('ru-RU')} ₸`,
+          title: ac.priceDropped,
+          description: `«${row.title}» · ${ac.wasNow(ac.tenge(before), ac.tenge(now))}`,
           createdAt: Number(row.updated_at || Date.now()),
           listingId: row.listing_id,
         },
@@ -630,18 +633,15 @@ export async function GET(request: Request) {
         .map((row) => ({
           id: `saved-search-${String(row.id)}-${String(row.latest_match_at)}`,
           kind: 'search',
-          title:
-            Number(row.new_matches) === 1
-              ? '1 новое предложение'
-              : `${Number(row.new_matches)} новых предложений`,
+          title: ac.newMatches(Number(row.new_matches)),
           description: String(row.name),
           createdAt: Number(row.latest_match_at || Date.now()),
         })),
       ...responseActivityResult.results.map((row) => ({
         id: `response-${String(row.id)}`,
         kind: 'response',
-        title: `Новый отклик от ${String(row.actor_name)}`,
-        description: `На «${String(row.target_title)}» · ${formatPriceText(String(row.price))}${row.message ? ` · ${String(row.message)}` : ''}`,
+        title: ac.newResponse(String(row.actor_name)),
+        description: `${ac.onPost(String(row.target_title))} · ${formatPriceText(String(row.price))}${row.message ? ` · ${String(row.message)}` : ''}`,
         createdAt: Number(row.created_at),
       })),
       ...selectionActivityResult.results.map((row) => ({
@@ -649,10 +649,10 @@ export async function GET(request: Request) {
         kind: 'response',
         title:
           row.status === 'selected'
-            ? `Вас выбрали исполнителем — ${String(row.customer_name)}`
+            ? ac.chosenAsProvider(String(row.customer_name))
             : row.status === 'completed'
-              ? 'Заказчик отметил работу выполненной'
-              : 'Заказчик отменил выбор исполнителя',
+              ? ac.customerCompleted
+              : ac.customerCancelled,
         description: `«${String(row.request_title)}» · ${formatPriceText(String(row.price))}`,
         createdAt: Number(
           row.status === 'completed'
@@ -663,14 +663,14 @@ export async function GET(request: Request) {
       ...requestReviewActivityResult.results.map((row) => ({
         id: `request-review-${String(row.id)}`,
         kind: 'response',
-        title: `Новый проверенный отзыв от ${String(row.reviewer_name)}`,
+        title: ac.newVerifiedReview(String(row.reviewer_name)),
         description: `«${String(row.request_title)}» · ${Number(row.rating)}/5${row.comment ? ` · ${String(row.comment)}` : ''}`,
         createdAt: Number(row.created_at),
       })),
       ...bookingActivityResult.results.map((row) => ({
         id: `booking-${String(row.id)}`,
         kind: 'booking',
-        title: `Запрос на аренду от ${String(row.actor_name)}`,
+        title: ac.rentalRequest(String(row.actor_name)),
         description: `${String(row.target_title)} · ${String(row.date_from)} — ${String(row.date_to)}`,
         createdAt: Number(row.created_at),
       })),
@@ -679,18 +679,18 @@ export async function GET(request: Request) {
         kind: 'booking',
         title:
           row.status === 'accepted'
-            ? `Бронирование подтверждено — ${String(row.actor_name)}`
+            ? ac.bookingAccepted(String(row.actor_name))
             : row.status === 'completed'
-              ? `Аренда завершена — можно оставить отзыв`
-              : `Бронирование отклонено — ${String(row.actor_name)}`,
+              ? ac.rentalCompleted
+              : ac.bookingDeclined(String(row.actor_name)),
         description: String(row.target_title),
         createdAt: Number(row.created_at),
       })),
       ...handoffActivityResult.results.map((row) => ({
         id: `handoff-${String(row.booking_id)}`,
         kind: 'booking',
-        title: `Передача аренды зафиксирована — ${String(row.actor_name)}`,
-        description: `${String(row.target_title)} · ${Number(row.deposit_amount) > 0 ? `залог ${Number(row.deposit_amount).toLocaleString('ru-RU')} ₸` : 'без залога'}`,
+        title: ac.handoff(String(row.actor_name)),
+        description: `${String(row.target_title)} · ${Number(row.deposit_amount) > 0 ? ac.deposit(ac.tenge(Number(row.deposit_amount))) : ac.noDeposit}`,
         createdAt: Number(row.handed_over_at),
       })),
       ...(verificationResult && verificationResult.status !== 'pending'
@@ -700,8 +700,8 @@ export async function GET(request: Request) {
               kind: 'moderation',
               title:
                 verificationResult.status === 'verified'
-                  ? 'Бизнес-профиль подтверждён'
-                  : 'Нужно уточнить данные бизнеса',
+                  ? ac.businessVerified
+                  : ac.businessNeedsInfo,
               description: `${verificationResult.organization_name}${verificationResult.review_note ? ` · ${verificationResult.review_note}` : ''}`,
               createdAt: Number(
                 verificationResult.reviewed_at || verificationResult.created_at,
@@ -714,10 +714,10 @@ export async function GET(request: Request) {
         kind: 'moderation',
         title:
           row.action === 'restrict'
-            ? 'Публикация временно скрыта'
+            ? ac.postRestricted
             : row.action === 'restore'
-              ? 'Публикация снова активна'
-              : 'Предупреждение от команды Qoldan',
+              ? ac.postRestored
+              : ac.warning,
         description: `«${String(row.target_title)}» · ${String(row.note)}`,
         createdAt: Number(row.created_at),
         moderationActionId: row.id,
@@ -733,8 +733,8 @@ export async function GET(request: Request) {
           kind: 'appeal',
           title:
             row.status === 'approved'
-              ? 'Апелляция удовлетворена'
-              : 'Апелляция отклонена',
+              ? ac.appealApproved
+              : ac.appealRejected,
           description: `«${String(row.target_title)}»${row.resolution_note ? ` · ${String(row.resolution_note)}` : ''}`,
           createdAt: Number(row.reviewed_at || row.created_at),
           appealId: row.id,
@@ -743,7 +743,7 @@ export async function GET(request: Request) {
       ...messageActivityResult.results.map((row) => ({
         id: `message-${String(row.id)}`,
         kind: 'message',
-        title: `Сообщение от ${String(row.actor_name)}`,
+        title: ac.messageFrom(String(row.actor_name)),
         description: `«${String(row.context_title)}» · ${String(row.body)}`,
         createdAt: Number(row.created_at),
       })),
