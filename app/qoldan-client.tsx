@@ -22,6 +22,7 @@ import MyAuctions from '@/components/MyAuctions';
 import type { AuctionSummary } from '@/lib/auction';
 import { matchesSmartQuery, parseSmartQuery } from '@/lib/smart-search';
 import { formatPriceText } from '@/lib/price';
+import { responsesLabel, responsesReceivedLabel } from '@/lib/plural';
 import { LISTING_IMAGE_TYPES, optimizeListingImage } from '@/lib/image-optimize';
 import { localizeError } from '@/lib/localize-error';
 import { copyFor, money as uiMoney, dateTime as uiDateTime, storeLangCookie } from '@/lib/ui-copy';
@@ -3834,7 +3835,7 @@ export default function QoldanClient({
     ).toString();
     const shareData = {
       title: `${item.title} — заявка Qoldan`,
-      text: `${item.place} · ${item.when} · ${item.budget}`,
+      text: `${item.place} · ${item.when} · ${formatPriceText(item.budget)}`,
       url,
     };
     try {
@@ -6534,10 +6535,10 @@ export default function QoldanClient({
                   </div>
                 </div>
                 <div className="request-side">
-                  <b>{r.budget}</b>
+                  <b>{formatPriceText(r.budget)}</b>
                   <button onClick={() => openRequest(r)}>
                     <MessageCircle size={14} />
-                    {r.responses} {tr.responses}
+                    {responsesLabel(appLang, r.responses)}
                   </button>
                 </div>
               </article>
@@ -7474,7 +7475,7 @@ export default function QoldanClient({
                     target="_blank"
                     rel="noreferrer"
                     href={`https://wa.me/?text=${encodeURIComponent(
-                      `${selectedRequest.title} — заявка Qoldan. ${selectedRequest.place} · ${selectedRequest.when} · ${selectedRequest.budget}. ${typeof window === 'undefined' ? '' : new URL(`/request/${encodeURIComponent(String(selectedRequest.id))}`, window.location.origin).toString()}`,
+                      `${selectedRequest.title} — заявка Qoldan. ${selectedRequest.place} · ${selectedRequest.when} · ${formatPriceText(selectedRequest.budget)}. ${typeof window === 'undefined' ? '' : new URL(`/request/${encodeURIComponent(String(selectedRequest.id))}`, window.location.origin).toString()}`,
                     )}`}
                   >
                     <MessageCircle /> {copyFor(appLang).search.whatsapp}
@@ -7526,7 +7527,7 @@ export default function QoldanClient({
                         </small>
                         <h3>{activeRequestSelection.providerName}</h3>
                         <p>
-                          Предложение: <b>{activeRequestSelection.price}</b>
+                          Предложение: <b>{formatPriceText(activeRequestSelection.price)}</b>
                           {activeRequestSelection.status === 'completed' &&
                           activeRequestSelection.completedAt
                             ? ` · завершено ${formatActivityDate(activeRequestSelection.completedAt)}`
@@ -7651,7 +7652,7 @@ export default function QoldanClient({
                               : 'Новый исполнитель'}
                           </small>
                         </div>
-                        <em>{response.price}</em>
+                        <em>{formatPriceText(response.price)}</em>
                         <small className="bid-message">
                           {response.message || 'Готов обсудить детали заказа'}
                         </small>
@@ -7689,10 +7690,15 @@ export default function QoldanClient({
                   selectedRequest.responses > 0 &&
                   !selectedRequest.mine ? (
                   <div className="demo-contact">
-                    <b>{selectedRequest.responses} откликов уже получено</b>
+                    <b>{responsesReceivedLabel(appLang, selectedRequest.responses)}</b>
                     <span>
-                      Их детали доступны автору заявки. Добавьте своё
-                      предложение ниже.
+                      {
+                        {
+                          ru: 'Их детали доступны автору заявки. Добавьте своё предложение ниже.',
+                          kk: 'Олардың мәліметтерін өтінім авторы ғана көреді. Өз ұсынысыңызды төменде қосыңыз.',
+                          en: 'Only the request author sees their details. Add your offer below.',
+                        }[appLang]
+                      }
                     </span>
                   </div>
                 ) : null}

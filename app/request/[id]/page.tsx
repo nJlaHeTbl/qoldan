@@ -19,6 +19,7 @@ import {
   getMarketplaceDb,
 } from '@/lib/server/marketplace-db';
 import { RecentViewTracker } from '@/components/RecentViewTracker';
+import { formatPriceText } from '@/lib/price';
 import { requestLang } from '@/lib/server/request-lang';
 import { requestPageCopy } from '@/lib/request-page-copy';
 
@@ -64,7 +65,7 @@ const getRequest = cache(async (id: string) => {
 });
 
 const requestDescription = (item: RequestDetailRow) =>
-  `${item.place}, ${item.region} · ${item.when_text} · бюджет ${item.budget}`.slice(
+  `${item.place}, ${item.region} · ${item.when_text} · бюджет ${formatPriceText(item.budget)}`.slice(
     0,
     180,
   );
@@ -151,7 +152,7 @@ export default async function RequestPage({ params }: RequestPageProps) {
             <div className="request-page-budget">
               <CircleDollarSign />
               <span>
-                {t.budget} <b>{item.budget}</b>
+                {t.budget} <b>{formatPriceText(item.budget)}</b>
               </span>
             </div>
             <div className="listing-page-facts request-page-facts">

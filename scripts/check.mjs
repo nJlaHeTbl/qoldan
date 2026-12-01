@@ -28,6 +28,7 @@ const TESTS = [
   'test-csp',
   'test-auth-delivery',
   'test-no-native-dialogs',
+  'test-plural-price',
 ];
 
 const node = process.execPath;
