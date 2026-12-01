@@ -12,7 +12,7 @@ import {
   type SavedSearchRow,
 } from '@/lib/server/saved-searches';
 import { readAttributes } from '@/lib/listing-attributes';
-import { priceNumber } from '@/lib/price';
+import { formatPriceText, priceNumber } from '@/lib/price';
 import {
   AUCTION_COLUMNS,
   settleDueAuctions,
@@ -641,7 +641,7 @@ export async function GET(request: Request) {
         id: `response-${String(row.id)}`,
         kind: 'response',
         title: `Новый отклик от ${String(row.actor_name)}`,
-        description: `На «${String(row.target_title)}» · ${String(row.price)}${row.message ? ` · ${String(row.message)}` : ''}`,
+        description: `На «${String(row.target_title)}» · ${formatPriceText(String(row.price))}${row.message ? ` · ${String(row.message)}` : ''}`,
         createdAt: Number(row.created_at),
       })),
       ...selectionActivityResult.results.map((row) => ({
@@ -653,7 +653,7 @@ export async function GET(request: Request) {
             : row.status === 'completed'
               ? 'Заказчик отметил работу выполненной'
               : 'Заказчик отменил выбор исполнителя',
-        description: `«${String(row.request_title)}» · ${String(row.price)}`,
+        description: `«${String(row.request_title)}» · ${formatPriceText(String(row.price))}`,
         createdAt: Number(
           row.status === 'completed'
             ? row.completed_at || row.updated_at
